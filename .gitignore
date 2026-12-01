@@ -1,0 +1,17 @@
+# 本机设置、用户文档、构建缓存和发行文件
+paddleocr.settings.json
+**/paddleocr.settings.json
+.runtime/
+**/.runtime/
+exports/
+**/exports/
+.build/
+**/.build/
+dist/
+*.exe
+*.zip
+*.log
+*.tmp
+.env
+.env.*
+__pycache__/

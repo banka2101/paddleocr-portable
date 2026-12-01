@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="@@THEME@@">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data:; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<title>飞桨批量 OCR</title>
+<script>
+document.documentElement.dataset.color =
+  document.documentElement.dataset.theme === "dark" ||
+  (document.documentElement.dataset.theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches)
+  ? "dark" : "light";
+</script>
+<style>@@STYLES@@</style>
+</head>
+<body>
+<header class="app-bar">
+  <div class="brand"><img class="brand-mark" src="data:image/png;base64,@@APP_ICON@@" alt=""><b>飞桨批量 OCR</b></div>
+  <button class="button outlined settings-trigger" id="settings" type="button"><i aria-hidden="true">settings</i>设置</button>
+</header>
+<main>
+  <section class="intro" aria-labelledby="title">
+    <div><h1 id="title">批量识别</h1><p>将手机照片与 PDF 转成 Markdown</p></div>
+    <div class="featured-actions">
+      <button class="button tonal" type="button" id="addFolder"><i aria-hidden="true">folder_open</i>添加文件夹</button>
+      <button class="button primary large" type="button" id="addFiles"><i aria-hidden="true">add</i>添加文件</button>
+    </div>
+  </section>
+  <div class="workspace">
+    <section class="surface queue" aria-labelledby="queueTitle">
+      <div class="surface-head">
+        <div><h2 id="queueTitle">文件队列</h2><p id="queueSummary">0 个文件</p></div>
+        <div class="icon-group">
+          <button class="icon-button" type="button" id="moveUp" aria-label="上移选中" title="上移选中"><i aria-hidden="true">arrow_upward</i></button>
+          <button class="icon-button" type="button" id="moveDown" aria-label="下移选中" title="下移选中"><i aria-hidden="true">arrow_downward</i></button>
+          <button class="icon-button" type="button" id="remove" aria-label="移除选中" title="移除选中"><i aria-hidden="true">delete</i></button>
+        </div>
+      </div>
+      <div class="queue-inner" id="dropZone">
+        <div id="emptyQueue" class="empty queue-empty" role="button" tabindex="0" aria-label="选择要识别的文件">
+          <div class="empty-icon" aria-hidden="true"><i>drive_folder_upload</i></div>
+          <strong>点击选择文件，或拖到这里</strong>
+          <span>JPG、PNG、WEBP、BMP、TIFF、PDF</span>
+        </div>
+        <div class="drop-indicator" aria-hidden="true"><i>drive_folder_upload</i>松开添加文件</div>
+        <div id="listArea" class="list-area" hidden>
+          <label class="select-all"><input type="checkbox" id="selectAll">全选</label>
+          <ul id="fileList" aria-label="已添加文件"></ul>
+        </div>
+      </div>
+      <div class="options">
+        <div class="options-title">云端预处理</div>
+        <div class="switches">
+          <label class="switch-option" title="百度在识别前判断页面方向"><input id="orientation" type="checkbox" role="switch" checked><span>纠正方向</span></label>
+          <label class="switch-option" title="百度在识别前校正弯曲或卷曲的页面"><input id="unwarp" type="checkbox" role="switch"><span>展平页面</span></label>
+        </div>
+      </div>
+      <div class="surface-foot queue-actions">
+        <button class="button primary" type="button" id="runSelected"><i aria-hidden="true">document_scanner</i>识别选中</button>
+        <button class="button tonal" type="button" id="runAll">识别全部</button>
+        <button class="button text" type="button" id="stop" hidden><i aria-hidden="true">stop</i>停止</button>
+      </div>
+    </section>
+    <section class="surface result" aria-labelledby="resultTitle">
+      <div class="surface-head">
+        <div class="limit"><h2 id="resultTitle">Markdown 预览</h2><p id="previewName">选择队列中的文件查看结果</p></div>
+        <span class="format-chip">.md</span>
+      </div>
+      <div class="preview-frame">
+        <div id="previewEmpty" class="empty preview-empty">
+          <div class="empty-icon" aria-hidden="true"><i>description</i></div>
+          <strong id="previewMessage">等待识别结果</strong>
+          <span id="previewDetail">完成后可复制或保存 Markdown</span>
+        </div>
+        <pre id="previewText" tabindex="0" aria-label="Markdown 原文" hidden></pre>
+      </div>
+      <div class="surface-foot outputs">
+        <div class="group" aria-label="复制">
+          <button class="button tonal" type="button" id="copySelected"><i aria-hidden="true">content_copy</i>复制选中文件 Markdown</button>
+          <button class="button tonal" type="button" id="copyAll">复制所有文件 Markdown</button>
+        </div>
+        <div class="group" aria-label="导出">
+          <button class="button outlined" type="button" id="exportSelected"><i aria-hidden="true">download</i>导出选中</button>
+          <button class="button outlined" type="button" id="exportAll">导出全部</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+<footer class="app-footer"><span id="notice" role="status">照片在识别时上传至百度 AI Studio</span><button class="button text small" id="exports" type="button"><i aria-hidden="true">folder_open</i>导出目录</button></footer>
+<dialog id="settingsDialog" aria-labelledby="settingsTitle">
+  <form id="settingsForm" autocomplete="off">
+    <div class="dialog-head">
+      <span class="dialog-icon" aria-hidden="true"><i>key</i></span>
+      <button class="icon-button" id="dismissSettings" type="button" aria-label="关闭设置"><i aria-hidden="true">close</i></button>
+    </div>
+    <h2 id="settingsTitle">设置</h2>
+    <p class="dialog-description">配置百度 AI Studio 和软件外观。</p>
+    <div class="settings-scroll">
+      <div class="field-header"><label for="accessToken">访问令牌</label><button class="button text small" id="tokenLink" type="button">获取令牌 <i aria-hidden="true">open_in_new</i></button></div>
+      <div class="field field-token">
+        <input id="accessToken" name="accessToken" type="password" maxlength="1001" spellcheck="false" autocapitalize="off" autocomplete="new-password" placeholder="输入 AI Studio 访问令牌">
+        <button class="icon-button" id="showToken" type="button" aria-label="显示输入的令牌" aria-pressed="false"><i aria-hidden="true">visibility</i></button>
+      </div>
+      <p id="tokenState" class="field-help"></p>
+      <label class="model-label" for="modelInput">API 模型名</label>
+      <div class="field"><input id="modelInput" name="apiModel" type="text" maxlength="128" spellcheck="false" autocapitalize="off" placeholder="留空恢复默认模型"></div>
+      <p class="field-help">识别请求会使用这里的型号。百度发布新版后，可填入官方 API 示例中的模型名。</p>
+      <fieldset class="theme-field">
+        <legend>外观</legend>
+        <div class="theme-choice">
+          <label><input type="radio" name="appearance" value="system" checked><span>跟随系统</span></label>
+          <label><input type="radio" name="appearance" value="light"><span>浅色</span></label>
+          <label><input type="radio" name="appearance" value="dark"><span>深色</span></label>
+        </div>
+      </fieldset>
+      <details id="advanced">
+        <summary>高级设置</summary>
+        <label class="model-label" for="snippet">从官方示例导入令牌</label>
+        <div class="field"><textarea id="snippet" rows="4" maxlength="300000" spellcheck="false" placeholder="粘贴整段 Python API 示例、MCP 配置或命令"></textarea></div>
+        <div class="import-actions">
+          <p id="snippetState" class="field-help" role="status"></p>
+          <button class="button tonal small" id="importSnippet" type="button">识别并填入</button>
+        </div>
+      </details>
+      <section class="agent-help" aria-labelledby="agentTitle">
+        <div class="agent-help-head">
+          <h3 id="agentTitle">命令行与 Agent</h3>
+          <button class="button text small" id="copyAgentCommand" type="button">复制命令</button>
+        </div>
+        <p>能执行本机命令的 Agent 可以直接调用此 EXE，复用当前令牌与模型。支持批量识别、Markdown、JSON 和退出码。</p>
+        <code id="agentCommand"></code>
+        <p>把输入路径换成图片目录。使用 <code>--help</code> 查看完整用法。</p>
+      </section>
+      <div class="storage-note"><i aria-hidden="true">folder_open</i><span>主题和令牌保存在软件目录的配置文件中。令牌使用明文存储。导出文件位于同目录的 exports。</span></div>
+      <p class="form-error" id="settingsError" role="alert" hidden></p>
+    </div>
+    <div class="dialog-actions">
+      <button class="button text" id="cancelSettings" type="button">取消</button>
+      <button class="button primary" id="saveSettings" type="submit">保存设置</button>
+    </div>
+  </form>
+</dialog>
+<div id="toast" class="toast" role="status" hidden></div>
+<script>@@SCRIPTS@@</script>
+</body>
+</html>
